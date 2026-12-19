@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bounty calculator</title>
+<meta name="claude:search" content="A bounty calculator and wanted poster maker for a pirate-themed D&D 5e campaign. Each character's bounty is Power (level, ability scores, devil fruit, haki with diminishing returns and synergies) plus Threat (reported deeds, secrets, politics). Upload a photo, drag and filter it onto a weathered wanted poster, export the poster as an image, and export or import the whole crew as a JSON file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Vertiky;src:url(font/Vertiky.ttf) format("truetype");font-display:swap}
+:root{color-scheme:light dark;--sea:light-dark(#0d5b70,#0a3340);--bg:light-dark(#f4f7f8,#071a21);--card:light-dark(#ffffff,#0d2730);--ink:light-dark(#10232a,#e6eef0);--soft:light-dark(#4d6470,#9db3bb);--line:light-dark(#d5e0e4,#1f3f4a);--red:#d7262e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:20px;margin:22px 0 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+button{min-height:44px;border-radius:8px;border:0;padding:8px 16px;cursor:pointer;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:block;font-weight:600;font-size:14px;color:var(--soft);margin-bottom:4px}
+.scroll{overflow-x:auto}
+.pri{background:var(--red);color:#fff}
+.sec{background:var(--line);color:var(--ink)}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;color:var(--ink);font-size:16px;margin:0}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.filebtn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff;padding:22px 0 18px}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:6px 0 14px;opacity:.9;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.bar>div{flex:1 1 220px}
+.bar label{color:#fff;opacity:.85}
+.bar select{border-color:transparent}
+.hb{background:rgba(255,255,255,.14);color:#fff}
+</style>
+<header><div class="wrap">
+<h1>Bounty calculator</h1>
+<p>Bounty = Power (what they can do) + Threat (what the World Government knows they've done). Posters go out at the end of an arc and never go down.</p>
+<div class="bar">
+<div><label for="charSel">Character</label><select id="charSel"></select></div>
+<button class="hb" data-act="new">New</button>
+<button class="hb" data-act="dup">Duplicate</button>
+<button class="hb" data-act="del" id="delBtn">Delete</button>
+<button class="hb" data-act="roger">Add Roger example</button>
+</div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;padding:24px 0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel>h3:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stats input{text-align:center;padding:8px 4px}
+.stats label{text-align:center}
+.mod{font-size:13px;color:var(--soft);text-align:center}
+.lvl{display:flex;gap:10px;align-items:center}
+input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
+.lvl input[type=range]{flex:1}
+.lvl input[type=number]{width:80px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--ink);font-size:15px;margin:6px 0;min-height:32px}
+.chk input{width:22px;min-height:22px;flex:none;accent-color:var(--red)}
+.chk small{color:var(--soft);font-weight:400}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px 14px}
+.haki{border-collapse:collapse;width:100%;font-size:14px}
+.haki th{color:var(--soft);font-weight:600;padding:4px;text-align:center}
+.haki th:first-child,.haki td:first-child{text-align:left;font-weight:600;white-space:nowrap;padding-right:8px}
+.haki td{padding:3px}
+.haki td:last-child{text-align:center;font-weight:700;color:var(--red);white-space:nowrap}
+.haki input{text-align:center;padding:6px 2px;min-width:48px}
+.note{font-size:14px;color:var(--soft);margin:6px 0 0}
+.deed{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) 74px auto 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.deed .chk{margin:0;font-size:14px}
+.deed button{padding:4px}
+.deed.off input[type=text]{opacity:.6;text-decoration:line-through}
+@media(max-width:640px){.deed{grid-template-columns:minmax(0,1fr) 74px}.deed>:first-child,.deed>:nth-child(2){grid-column:1/-1}}
+.dh{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) 74px auto 44px;gap:8px;font-size:13px;color:var(--soft);font-weight:600}
+@media(max-width:640px){.dh{display:none}}
+</style>
+<main class="wrap main">
+<section class="panel" aria-label="Character inputs">
+<h3>Basics</h3>
+<div class="row">
+<div><label for="name">Name on the poster</label><input id="name"></div>
+<div><label for="level">Character level</label><div class="lvl"><input type="range" id="levelR" min="1" max="20" aria-label="Level slider"><input type="number" id="level" min="1" max="20"></div></div>
+</div>
+
+<h3>Ability scores</h3>
+<div class="stats" id="stats"></div>
+
+<h3>Devil fruit</h3>
+<div class="row">
+<div><label for="fTier">Fruit tier</label><select id="fTier"></select></div>
+<div><label for="fType">Fruit type</label><select id="fType"></select></div>
+</div>
+<label class="chk"><input type="checkbox" id="fAwake"> Awakened</label>
+
+<h3>Haki: how many abilities at each tier</h3>
+<div class="scroll"><table class="haki" id="haki"></table></div>
+<p class="note">Within each type the best ability counts in full and each one after it counts a bit less.</p>
+
+<h3>Political status</h3>
+<div class="checks">
+<label class="chk"><input type="checkbox" id="warlord"> Warlord <small>(bounty frozen)</small></label>
+<label class="chk"><input type="checkbox" id="suppressed"> Suppressed <small>(government hides the true figure)</small></label>
+</div>
+<div class="checks" id="flags"></div>
+
+<h3>Deeds ledger</h3>
+<div class="dh"><span>Deed</span><span>Severity</span><span>At level</span><span>Reported</span><span></span></div>
+<div id="deeds"></div>
+<div style="margin-top:12px"><button class="sec" data-act="addDeed">Add deed</button></div>
+<p class="note">A deed is worth more the higher the character's level when they did it. Unreported deeds (no witnesses, no newspaper) count for nothing until someone talks.</p>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+@media(min-width:901px){.side{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;padding-bottom:4px}}
+.pwrap{max-width:440px;margin:0 auto;width:100%}
+#poster{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));touch-action:none}
+#poster.has{cursor:grab}#poster.drag{cursor:grabbing}
+.pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.next{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.next b{font-size:20px}
+.up{color:var(--red);font-weight:700}
+.bd h4{margin:10px 0 4px;font-size:15px;color:var(--soft)}
+.bd h4:first-child{margin-top:0}
+.bd .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:15px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.bd .r b{white-space:nowrap}
+.bd .t{font-weight:700;border-bottom:0;border-top:2px solid var(--line);padding-top:6px}
+.bd .t b{color:var(--red)}
+.split{height:12px;border-radius:6px;overflow:hidden;display:flex;background:var(--line);margin:10px 0 4px}
+.split i:first-child{background:var(--sea)}.split i:last-child{background:var(--red)}
+.leg{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.hist{font-size:14px;margin:10px 0 0;padding-left:20px}
+#msg{color:var(--soft);font-size:14px}
+</style>
+<section class="side" aria-label="Wanted poster">
+<div class="pwrap"><canvas id="poster" width="600" height="860" aria-label="Wanted poster preview" role="img"></canvas></div>
+<div class="panel">
+<h3>Photo</h3>
+<div class="acts" style="margin-top:0">
+<label class="filebtn pri" style="color:#fff">Add or change photo<input type="file" id="photoIn" accept="image/*"></label>
+<button class="sec" data-act="rmPhoto" id="rmPhoto">Remove photo</button>
+</div>
+<div class="pc">
+<div><label for="pZoom">Zoom</label><input type="range" id="pZoom" min="1" max="4" step="0.01"></div>
+<div><label for="pFilter">Tone</label><select id="pFilter"><option value="sepia">Old print</option><option value="none">Natural</option><option value="gray">Black and white</option><option value="faded">Faded ink</option></select></div>
+<div><label for="pBright">Brightness</label><input type="range" id="pBright" min="0.6" max="1.4" step="0.01"></div>
+<div><label for="pContrast">Contrast</label><input type="range" id="pContrast" min="0.6" max="1.6" step="0.01"></div>
+</div>
+<p class="note">Drag the photo on the poster to move it. Scroll over it to zoom.</p>
+<div class="acts">
+<button class="pri" data-act="dlPng">Download poster</button>
+<button class="sec" data-act="openPng">Open image</button>
+</div>
+</div>
+<div class="panel">
+<div class="next"><span>Next poster if issued now</span><span><b id="nextAmt"></b> <span class="up" id="nextUp"></span></span></div>
+<div class="acts">
+<button class="pri" data-act="issue">Issue poster (end of arc)</button>
+<button class="sec" data-act="withdraw">Withdraw last</button>
+<button class="sec" data-act="copy">Copy breakdown</button>
+</div>
+<p id="msg" role="status"></p>
+<ol class="hist" id="hist"></ol>
+<div style="margin-top:12px"><label for="mode">Poster numbers</label><select id="mode"><option value="clean">Clean (14,000,000)</option><option value="clerk">Marine clerk (13,862,500)</option><option value="exact">Exact to the thousand</option></select></div>
+</div>
+<div class="panel bd" id="bd" aria-label="Breakdown"></div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:10;flex-direction:column;gap:12px}
+.ov.on{display:flex}
+.ov img{max-width:min(92vw,520px);max-height:78vh;height:auto}
+.ov p{color:#fff;margin:0;text-align:center}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Poster image">
+<img id="ovImg" alt="Wanted poster">
+<p>Right-click or long-press the image to save it.</p>
+<button class="pri" data-act="closeOv">Close</button>
+</div>
+
+<style>
+.band{background:var(--sea);color:#fff;padding:28px 0}
+.band .panel{background:transparent;border-color:rgba(255,255,255,.25)}
+.formula{font-size:clamp(18px,2.4vw,24px);font-weight:700;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.band p{margin:0 0 9px;max-width:70ch}
+.band code{background:rgba(255,255,255,.12);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+#curve>div{display:grid;grid-template-columns:3em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+#curve .cb{height:8px;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden}
+#curve .cb i{display:block;height:100%;background:#fff}
+#curve>div>span:last-child{text-align:right;white-space:nowrap}
+</style>
+<section class="band"><div class="wrap">
+<h2>How the number is made</h2>
+<p class="formula">Bounty = Power + Threat, then politics, then the poster ratchet</p>
+<div class="grid2">
+<div>
+<p><b>Power</b> = Base(level) × Stats × Fruit × Haki × Synergies. Base is <code id="fBase"></code>. Stats is <code id="fStat"></code>.</p>
+<p><b>Fruit</b> uses its tier multiplier, but the bonus fades with level (<code id="fFade"></code> of it is left at level 20), so a great fruit makes a rookie famous but doesn't carry a veteran. Mythical Zoan and Logia add a little, and Awakened adds more.</p>
+<p><b>Haki</b> scores each ability by tier (Common 1 up to Legendary 5). Within a type the best counts in full and each next one is worth <code id="fDecay"></code> of the one before. Conqueror's is weighted heaviest: <code id="fHaki"></code>.</p>
+<p><b>Synergies</b>: Conqueror's coating (Conqueror's and Armament both Very rare or better), Awakened will (Awakened fruit and Rare Conqueror's or better), Future sight (Legendary Observation and Very rare Armament or better).</p>
+<p><b>Threat</b> is added in Berries: each reported deed by severity, scaled by the level it happened at, plus secret knowledge and allegiances. A Logia adds a share of Power to Threat, because the government fears what normal weapons can't stop.</p>
+<p><b>Politics and posters</b>: Suppressed publishes only part of the true figure. Warlord freezes the current poster. Otherwise a new poster is the higher of the old one and today's figure.</p>
+</div>
+<div class="panel" aria-label="Base bounty by level">
+<p style="font-weight:700">Base Power by level (bars on a log scale)</p>
+<div id="curve"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.lower{padding:28px 0}
+table.ros{width:100%;border-collapse:collapse;font-size:15px}
+.ros th,.ros td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ros th{color:var(--soft);font-size:14px}
+.ros td.n{text-align:right;font-weight:700;white-space:nowrap}
+.ros td.n.c{color:var(--red)}
+.ros button{background:none;color:var(--red);padding:0;min-height:36px;text-align:left;text-decoration:underline}
+.ros tr.on td{background:color-mix(in srgb,var(--red) 8%,transparent)}
+.ros img,.ros .ph{width:36px;height:36px;border-radius:50%;object-fit:cover;display:block;background:var(--line)}
+.tune h4{margin:14px 0 6px;font-size:15px}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tg label{font-size:13px}
+.io h3{margin-top:18px}
+.io textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+</style>
+<section class="lower"><div class="wrap">
+<div class="grid2">
+<div class="panel io">
+<h2>Crew roster</h2>
+<div class="scroll" id="roster"></div>
+<h3>Share and back up</h3>
+<p class="note" style="margin-top:0">Crew files hold every character, their photos, deeds and posters. Send one to a player or load it on another device.</p>
+<div class="acts">
+<button class="pri" data-act="dlCrew">Download crew file</button>
+<button class="sec" data-act="dlChar">Download this character</button>
+<button class="sec" data-act="copyCrew">Copy crew JSON</button>
+</div>
+<div class="acts">
+<label class="filebtn sec">Import crew or character file<input type="file" id="importIn" accept=".json,application/json"></label>
+</div>
+<label class="chk"><input type="checkbox" id="importTune"> Also load the tuning saved in the file</label>
+<details><summary>Paste JSON instead</summary>
+<textarea id="pasteIn" aria-label="Paste crew JSON" placeholder='{"format":"op-bounty-crew", ...}'></textarea>
+<div class="acts"><button class="sec" data-act="pasteImport">Import pasted JSON</button></div>
+</details>
+<p class="note" id="ioMsg" role="status"></p>
+</div>
+<div class="panel tune">
+<h2>Tuning</h2>
+<p style="margin-top:0;color:var(--soft)">Every bounty updates live. Issued posters keep their amounts.</p>
+<div id="tune"></div>
+<div class="acts"><button class="sec" data-act="reset">Reset tuning</button></div>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+/*PURE*/
+const TIERS=['None','Common','Uncommon','Rare','Very rare','Legendary'];
+const FTYPES=[['par','Paramecia'],['zoan','Zoan'],['myth','Mythical Zoan'],['logia','Logia']];
+const SEV=['','1: Minor (brawl, petty raid)','2: Notable (beat a Marine captain or known pirate)','3: Major (destroyed a base or warship)','4: Severe (assault on a government stronghold)','5: Catastrophic (struck a Celestial Dragon, mass breakout)'];
+const FLAGS=[['pone','Reads Poneglyphs'],['hist','Knows forbidden history'],['rev','Revolutionary Army ties'],['dee','Carries the Will of D.']];
+const STATS=['STR','DEX','CON','INT','WIS','CHA'];
+const HK=[['obs','Observation'],['arm','Armament'],['con',"Conqueror's"]];
+const TI=[1,2,3,4,5];
+const DEF={base:1500000,growth:1.32,statPer:.03,statFloor:.85,f1:1.15,f2:1.3,f3:1.6,f4:2,f5:3,fade:.6,awake:1.15,tmyth:1.15,tlogia:1.1,logiaThreat:.1,wObs:.05,wArm:.07,wCon:.15,decay:.75,synCoat:1.15,synAwk:1.1,synSight:1.08,d1:500000,d2:2000000,d3:6000000,d4:15000000,d5:40000000,deedGrow:1.15,pone:60000000,hist:80000000,rev:40000000,dee:20000000,suppress:.5,spread:.05};
+const TG=[
+['Power',[['base','Base at level 1'],['growth','Growth per level'],['statPer','Stats: per modifier'],['statFloor','Stats: floor']]],
+['Devil fruit',[['f1','Common'],['f2','Uncommon'],['f3','Rare'],['f4','Very rare'],['f5','Legendary'],['fade','Bonus faded by level 20'],['awake','Awakened'],['tmyth','Mythical Zoan'],['tlogia','Logia (Power)'],['logiaThreat','Logia: share of Power to Threat']]],
+['Haki',[['wObs','Observation per point'],['wArm','Armament per point'],['wCon',"Conqueror's per point"],['decay','Each extra ability worth']]],
+['Synergies',[['synCoat',"Conqueror's coating"],['synAwk','Awakened will'],['synSight','Future sight']]],
+['Deeds (Berries at level 1)',[['d1','Minor'],['d2','Notable'],['d3','Major'],['d4','Severe'],['d5','Catastrophic'],['deedGrow','Growth per level']]],
+['Secrets and ties (Berries)',[['pone','Reads Poneglyphs'],['hist','Forbidden history'],['rev','Revolutionary ties'],['dee','Will of D.']]],
+['Politics and posters',[['suppress','Suppressed: share published'],['spread','Clerk spread (±)']]]
+];
+const mod=s=>Math.floor((s-10)/2);
+const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h/4294967296};
+const sig=(x,n)=>{if(x<=0)return 0;const p=10**(Math.floor(Math.log10(x))-(n-1));return Math.round(x/p)*p};
+function roundIt(x,c,t,mode){
+  if(mode==='exact')return Math.round(x/1000)*1000;
+  if(mode==='clerk'){const r=hash(c.id+':'+c.posters.length);return x<100000?Math.round(x/100)*100:sig(x*(1+t.spread*(2*r-1)),5)}
+  return x<100000?Math.round(x/1000)*1000:sig(x,2);
+}
+function compute(c,t,mode){
+  const base=t.base*t.growth**(c.level-1);
+  const ms=c.stats.reduce((a,s)=>a+mod(s),0);
+  const stat=Math.max(t.statFloor,1+t.statPer*ms);
+  const f=c.fruit;let fm=1,fRaw=1,typeM=1,awk=1;
+  if(f.tier>0){fRaw=t['f'+f.tier];const fade=1-t.fade*(c.level-1)/19;fm=1+(fRaw-1)*fade;typeM=f.type==='myth'?t.tmyth:f.type==='logia'?t.tlogia:1;awk=f.awake?t.awake:1;fm*=typeM*awk}
+  const hp={},best={};let hn=0;
+  for(const [k] of HK){const list=[];c.haki[k].forEach((n,i)=>{for(let j=0;j<n;j++)list.push(i+1)});list.sort((a,b)=>b-a);hn+=list.length;best[k]=list[0]||0;hp[k]=list.reduce((s,v,j)=>s+v*t.decay**j,0)}
+  const haki=1+t.wObs*hp.obs+t.wArm*hp.arm+t.wCon*hp.con;
+  const syn=[];
+  if(best.con>=4&&best.arm>=4)syn.push(["Conqueror's coating",t.synCoat]);
+  if(f.tier>0&&f.awake&&best.con>=3)syn.push(['Awakened will',t.synAwk]);
+  if(best.obs>=5&&best.arm>=4)syn.push(['Future sight',t.synSight]);
+  const synM=syn.reduce((a,s)=>a*s[1],1);
+  const power=base*stat*fm*haki*synM;
+  let deedSum=0,deedN=0,unN=0,unSum=0;
+  for(const d of c.deeds){if(!d.sev)continue;const v=t['d'+d.sev]*t.deedGrow**(Math.max(1,Math.min(20,d.lvl||1))-1);if(d.wit){deedSum+=v;deedN++}else{unSum+=v;unN++}}
+  const flagList=FLAGS.filter(([k])=>c.flags[k]).map(([k,l])=>[l,t[k]]);
+  const flagSum=flagList.reduce((a,x)=>a+x[1],0);
+  const logiaT=f.tier>0&&f.type==='logia'?t.logiaThreat*power:0;
+  const threat=deedSum+flagSum+logiaT;
+  const calc=power+threat;
+  const published=c.suppressed?calc*t.suppress:calc;
+  const rounded=roundIt(published,c,t,mode);
+  const current=c.posters.length?c.posters[c.posters.length-1].amt:0;
+  const frozen=c.warlord&&current>0;
+  const next=frozen?current:Math.max(current,rounded);
+  return {base,ms,stat,fRaw,fm,typeM,awk,hp,hn,haki,syn,synM,power,deedSum,deedN,unN,unSum,flagList,flagSum,logiaT,threat,calc,published,rounded,current,frozen,next};
+}
+/*ENDPURE*/
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const x2=n=>'× '+n.toFixed(2);
+const cls=b=>b<=0?'No bounty yet':b<10e6?'Small fry':b<100e6?'Rookie':b<300e6?'Supernova':b<1e9?'Warlord-class':b<3e9?'Commander-class':'Emperor-class';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const KEY='op-bounty-v2',OLD='op-bounty-roster-v1';
+const blank=()=>({obs:[0,0,0,0,0],arm:[0,0,0,0,0],con:[0,0,0,0,0]});
+function newChar(name){return {id:uid(),name:name||'New pirate',level:1,stats:[10,10,10,10,10,10],fruit:{tier:0,type:'par',awake:false},haki:blank(),flags:{},warlord:false,suppressed:false,deeds:[],posters:[],photo:null}}
+function rookie(){const c=newChar('Rookie Captain');Object.assign(c,{level:5,stats:[14,12,13,10,10,15],fruit:{tier:3,type:'par',awake:false}});c.haki.obs=[0,1,0,0,0];c.deeds=[{id:uid(),text:'Sank a Marine patrol ship',sev:2,lvl:3,wit:true},{id:uid(),text:'Freed a town from a pirate warlord',sev:2,lvl:5,wit:true},{id:uid(),text:'Robbed a government payroll ship',sev:3,lvl:5,wit:false}];return c}
+function roger(){const c=newChar('Gol D. Roger');Object.assign(c,{level:20,stats:[24,18,22,14,20,24]});c.haki={obs:[0,0,0,2,2],arm:[0,0,0,2,2],con:[0,0,0,1,2]};c.flags={hist:true,dee:true};c.deeds=[
+{id:uid(),text:'Survived God Valley against the Rocks Pirates',sev:5,lvl:12,wit:true},
+{id:uid(),text:'Clashed with Garp, again and again',sev:4,lvl:14,wit:true},
+{id:uid(),text:'Edd War: crushed Golden Lion Shiki',sev:5,lvl:16,wit:true},
+{id:uid(),text:'Fought Whitebeard to a standstill',sev:4,lvl:18,wit:true},
+{id:uid(),text:'Outran every Marine fleet sent after him',sev:5,lvl:19,wit:true},
+{id:uid(),text:'Conquered the Grand Line, reached Laugh Tale',sev:5,lvl:20,wit:true},
+{id:uid(),text:'Started the Great Pirate Era at his execution',sev:5,lvl:20,wit:true}];return c}
+
+/* Cleans any character object from storage or an imported file */
+const num=(v,d,lo,hi)=>{v=Number(v);return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+function normChar(o){
+  const c=newChar(typeof o?.name==='string'?o.name.slice(0,80):'Imported pirate');
+  if(typeof o?.id==='string'&&o.id.length<40)c.id=o.id;
+  c.level=Math.round(num(o?.level,1,1,20));
+  if(Array.isArray(o?.stats)&&o.stats.length===6)c.stats=o.stats.map(s=>Math.round(num(s,10,1,30)));
+  const f=o?.fruit;
+  if(typeof f==='number')c.fruit.tier=Math.round(num(f,0,0,5));
+  else if(f&&typeof f==='object'){c.fruit.tier=Math.round(num(f.tier,0,0,5));c.fruit.type=FTYPES.some(t=>t[0]===f.type)?f.type:'par';c.fruit.awake=!!f.awake}
+  if(o?.haki&&typeof o.haki==='object')HK.forEach(([k])=>{const a=o.haki[k];if(Array.isArray(a)&&a.length===5)c.haki[k]=a.map(n=>Math.round(num(n,0,0,30)))});
+  else HK.forEach(([k])=>{const v=Math.round(num(o?.[k],0,0,5));if(v)c.haki[k][v-1]=1});
+  if(o?.flags&&typeof o.flags==='object')FLAGS.forEach(([k])=>{if(o.flags[k])c.flags[k]=true});
+  c.warlord=!!o?.warlord;c.suppressed=!!o?.suppressed;
+  if(Array.isArray(o?.deeds))c.deeds=o.deeds.slice(0,200).map(d=>({id:uid(),text:typeof d?.text==='string'?d.text.slice(0,200):'',sev:Math.round(num(d?.sev,1,1,5)),lvl:Math.round(num(d?.lvl,1,1,20)),wit:d?.wit!==false}));
+  if(o?.infamy>0)c.deeds.push({id:uid(),text:'Earlier infamy (from old calculator)',sev:Math.round(num(o.infamy,1,1,5)),lvl:c.level,wit:true});
+  if(Array.isArray(o?.posters))c.posters=o.posters.slice(0,200).map(p=>({amt:Math.round(num(p?.amt,0,0,1e13)),lvl:Math.round(num(p?.lvl,1,1,20))})).filter(p=>p.amt>0);
+  const p=o?.photo;
+  if(p&&typeof p.src==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(p.src))c.photo={src:p.src,x:num(p.x,0,-2000,2000),y:num(p.y,0,-2000,2000),zoom:num(p.zoom,1,1,4),filter:['sepia','none','gray','faded'].includes(p.filter)?p.filter:'sepia',bright:num(p.bright,1,.6,1.4),contrast:num(p.contrast,1,.6,1.6)};
+  return c;
+}
+function migrate(){
+  try{const old=JSON.parse(localStorage.getItem(OLD));if(!Array.isArray(old)||!old.length)return null;
+    const chars=old.map(x=>{const c=normChar(x.c);c.id=uid();return c});
+    return {chars,cur:chars[0].id,mode:'clean',tune:{...DEF}}}catch(e){return null}
+}
+function fresh(){const a=rookie(),b=roger();return {chars:[a,b],cur:a.id,mode:'clean',tune:{...DEF}}}
+function loadLS(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&Array.isArray(s.chars)&&s.chars.length?s:null}catch(e){return null}}
+let S;
+const T=()=>{const o={};for(const k in DEF){const v=parseFloat(S.tune[k]);o[k]=isFinite(v)?v:DEF[k]}return o};
+const cur=()=>S.chars.find(c=>c.id===S.cur)||S.chars[0];
+let warned=false;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;say('Browser storage is full. Download a crew file to keep everything safe.')}}}
+const say=t=>{$('msg').textContent=t};
+
+/* ---------- Poster drawing ---------- */
+const W=600,H=860,FR={x:62,y:170,w:476,h:330};
+const cv=$('poster'),ctx=cv.getContext('2d');
+function rng(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function tornPath(){
+  const r=rng(1337),p=new Path2D(),pts=[];
+  const side=(x0,y0,x1,y1,nx,ny)=>{const len=Math.hypot(x1-x0,y1-y0),n=Math.floor(len/12);for(let i=0;i<n;i++){const t=i/n,d=4+r()*9+(r()<.08?8:0);pts.push([x0+(x1-x0)*t+nx*d,y0+(y1-y0)*t+ny*d])}};
+  side(0,0,W,0,0,1);side(W,0,W,H,-1,0);side(W,H,0,H,0,-1);side(0,H,0,0,1,0);
+  pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p;
+}
+const PATH=tornPath();
+const paper=(()=>{
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),r=rng(42);
+  g.save();g.clip(PATH);
+  const lg=g.createLinearGradient(0,0,W,H);lg.addColorStop(0,'#ecdcb2');lg.addColorStop(.5,'#e3cf9f');lg.addColorStop(1,'#d6bd86');g.fillStyle=lg;g.fillRect(0,0,W,H);
+  for(let i=0;i<500;i++){g.strokeStyle=`rgba(${r()<.5?'120,90,50':'255,250,235'},${.05+r()*.07})`;g.lineWidth=.6+r();g.beginPath();const x=r()*W,y=r()*H,a=r()*Math.PI;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*(6+r()*16),y+Math.sin(a)*(6+r()*16));g.stroke()}
+  const id=g.getImageData(0,0,W,H),d=id.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const n=(r()-.5)*20;d[i]+=n;d[i+1]+=n;d[i+2]+=n*.8}g.putImageData(id,0,0);
+  const rg=g.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.72);rg.addColorStop(0,'rgba(90,60,25,0)');rg.addColorStop(1,'rgba(90,55,20,.45)');g.fillStyle=rg;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(85,52,18,.45)';g.lineWidth=16;g.stroke(PATH);
+  g.strokeStyle='rgba(70,40,12,.55)';g.lineWidth=3;g.stroke(PATH);
+  g.restore();return c;
+})();
+const imgCache=new Map();
+function getImg(src){let e=imgCache.get(src);if(!e){e={img:new Image(),ok:false};e.img.onload=()=>{e.ok=true;drawPoster()};e.img.src=src;imgCache.set(src,e)}return e.ok?e.img:null}
+const INK='#3a2614';
+function fit(text,family,max,maxW,weight=''){let s=max;ctx.font=`${weight} ${s}px ${family}`;while(ctx.measureText(text).width>maxW&&s>10){s-=2;ctx.font=`${weight} ${s}px ${family}`}return s}
+function spaced(text,cx,y,size,family,gap){ctx.font=`${size}px ${family}`;const ws=[...text].map(ch=>ctx.measureText(ch).width);const tot=ws.reduce((a,b)=>a+b,0)+gap*(ws.length-1);let x=cx-tot/2;ctx.textAlign='left';[...text].forEach((ch,i)=>{ctx.fillText(ch,x,y);x+=ws[i]+gap});ctx.textAlign='center'}
+function filterRegion(p){
+  const id=ctx.getImageData(FR.x,FR.y,FR.w,FR.h),d=id.data,b=p.bright,c=p.contrast;
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i]*b,g=d[i+1]*b,bl=d[i+2]*b;
+    r=(r-128)*c+128;g=(g-128)*c+128;bl=(bl-128)*c+128;
+    if(p.filter==='gray'){const l=.3*r+.59*g+.11*bl;r=g=bl=l}
+    else if(p.filter==='sepia'||p.filter==='faded'){const nr=.393*r+.769*g+.189*bl,ng=.349*r+.686*g+.168*bl,nb=.272*r+.534*g+.131*bl;if(p.filter==='faded'){r=nr*.7+235*.3;g=ng*.7+220*.3;bl=nb*.7+185*.3}else{r=nr*.85+r*.15;g=ng*.85+g*.15;bl=nb*.85+bl*.15}}
+    d[i]=r;d[i+1]=g;d[i+2]=bl;
+  }
+  ctx.putImageData(id,FR.x,FR.y);
+}
+function drawPoster(){
+  if(!S)return;const c=cur(),r=compute(c,T(),S.mode),amt=r.current||r.next;
+  ctx.clearRect(0,0,W,H);ctx.drawImage(paper,0,0);
+  ctx.save();ctx.clip(PATH);
+  const sr=rng(Math.floor(hash(c.id)*1e9));
+  for(let i=0;i<5;i++){const x=sr()*W,y=sr()*H,rad=30+sr()*90,g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,`rgba(120,80,30,${.05+sr()*.08})`);g.addColorStop(1,'rgba(120,80,30,0)');ctx.fillStyle=g;ctx.fillRect(x-rad,y-rad,rad*2,rad*2)}
+  ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  fit('WANTED','Rye, Georgia, serif',132,FR.w+20);ctx.fillText('WANTED',W/2,148);
+  // photo frame
+  ctx.fillStyle='#cdb688';ctx.fillRect(FR.x,FR.y,FR.w,FR.h);
+  const p=c.photo,img=p&&getImg(p.src);
+  if(img){
+    ctx.save();ctx.beginPath();ctx.rect(FR.x,FR.y,FR.w,FR.h);ctx.clip();
+    const s=Math.max(FR.w/img.width,FR.h/img.height)*p.zoom,dw=img.width*s,dh=img.height*s;const mx=(dw-FR.w)/2,my=(dh-FR.h)/2;p.x=Math.max(-mx,Math.min(mx,p.x));p.y=Math.max(-my,Math.min(my,p.y));
+    ctx.drawImage(img,FR.x+FR.w/2+p.x-dw/2,FR.y+FR.h/2+p.y-dh/2,dw,dh);ctx.restore();
+    filterRegion(p);
+  }else{
+    ctx.fillStyle='rgba(70,45,20,.28)';ctx.beginPath();ctx.arc(W/2,FR.y+125,58,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(W/2,FR.y+FR.h+30,150,140,0,Math.PI,0);ctx.fill();
+  }
+  ctx.strokeStyle=INK;ctx.lineWidth=6;ctx.strokeRect(FR.x,FR.y,FR.w,FR.h);
+  ctx.lineWidth=1.5;ctx.strokeRect(FR.x-8,FR.y-8,FR.w+16,FR.h+16);
+  ctx.fillStyle=INK;
+  spaced('DEAD OR ALIVE',W/2,FR.y+FR.h+62,40,'Rye, Georgia, serif',7);
+  const nm=(c.name||'Unknown').toUpperCase();fit(nm,'Rye, Georgia, serif',60,FR.w);ctx.fillText(nm,W/2,FR.y+FR.h+138);
+  ctx.fillRect(FR.x+40,FR.y+FR.h+156,FR.w-80,2);
+  const at=fmt(amt);const bs=fit(at,'Vertiky, Rye, serif',96,FR.w-10,'bold');ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,bs/40);ctx.strokeText(at,W/2,FR.y+FR.h+248);ctx.fillText(at,W/2,FR.y+FR.h+248);
+  spaced('BERRIES',W/2,FR.y+FR.h+286,22,'Rye, Georgia, serif',6);
+  ctx.globalAlpha=.75;spaced('REWARD PAID ON DELIVERY TO ANY GOVERNMENT OUTPOST',W/2,H-30,12,'"Source Sans 3", sans-serif',1.5);ctx.globalAlpha=1;
+  const st=r.frozen?'FROZEN':!r.current?'DRAFT':'';
+  if(st){ctx.save();ctx.translate(W-130,FR.y+46);ctx.rotate(.2);ctx.globalAlpha=.85;ctx.strokeStyle='#b81d24';ctx.fillStyle='#b81d24';ctx.lineWidth=4;ctx.font='34px Rye, serif';const w=ctx.measureText(st).width+28;ctx.strokeRect(-w/2,-30,w,46);ctx.fillText(st,0,4);ctx.restore()}
+  ctx.restore();
+  cv.classList.toggle('has',!!img);
+}
+document.fonts?.load('40px Rye').then(drawPoster).catch(()=>{});
+document.fonts?.load('40px Vertiky').then(drawPoster).catch(()=>{});
+document.fonts?.ready?.then(drawPoster);
+
+/* Photo dragging and zooming */
+let drag=null;
+const toCanvas=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]};
+const inFrame=([x,y])=>x>=FR.x&&x<=FR.x+FR.w&&y>=FR.y&&y<=FR.y+FR.h;
+cv.addEventListener('pointerdown',e=>{const c=cur();if(!c.photo)return;const pt=toCanvas(e);if(!inFrame(pt))return;drag={pt,x:c.photo.x,y:c.photo.y};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const c=cur(),pt=toCanvas(e);c.photo.x=drag.x+pt[0]-drag.pt[0];c.photo.y=drag.y+pt[1]-drag.pt[1];drawPoster()});
+const endDrag=()=>{if(!drag)return;drag=null;cv.classList.remove('drag');persist()};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('wheel',e=>{const c=cur();if(!c.photo||!inFrame(toCanvas(e)))return;e.preventDefault();c.photo.zoom=Math.min(4,Math.max(1,c.photo.zoom*(e.deltaY<0?1.06:1/1.06)));$('pZoom').value=c.photo.zoom;drawPoster();persist()},{passive:false});
+function readPhoto(file){
+  if(!file||!/^image\//.test(file.type)){say('That file is not an image.');return}
+  const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{
+    const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),c2=document.createElement('canvas');c2.width=Math.round(im.width*s);c2.height=Math.round(im.height*s);c2.getContext('2d').drawImage(im,0,0,c2.width,c2.height);
+    const c=cur();c.photo={src:c2.toDataURL('image/jpeg',.85),x:0,y:0,zoom:1,filter:c.photo?.filter||'sepia',bright:c.photo?.bright||1,contrast:c.photo?.contrast||1.05};
+    syncPhoto();persist();renderOut();say('Photo added. Drag it on the poster to frame it.')};im.onerror=()=>say('Could not read that image.');im.src=fr.result};
+  fr.readAsDataURL(file);
+}
+function syncPhoto(){const p=cur().photo;['pZoom','pFilter','pBright','pContrast','rmPhoto'].forEach(i=>$(i).disabled=!p);$('pZoom').value=p?.zoom??1;$('pFilter').value=p?.filter??'sepia';$('pBright').value=p?.bright??1;$('pContrast').value=p?.contrast??1}
+
+/* Exports */
+const fname=(s,ext)=>(s||'pirate').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')+ext;
+let DL=null,inClaude=!!window.claude?.use;
+if(inClaude)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+/* In Claude the page asks the viewer to confirm a save; on any other host (GitHub Pages) a normal browser download runs. */
+async function download(blob,name,out){
+  if(DL){try{await DL.save({filename:name,data:blob});out('Saved '+name+'.')}catch(e){out(e?.code==='declined'?'Save cancelled.':e?.code==='rate_limited'?'A save is already waiting for your answer.':'Saving is not available here. Use Open image or Copy crew JSON instead.')}return}
+  if(inClaude){out('Saving is not available in this view. Use Open image or Copy crew JSON instead.');return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);out('Download started: '+name);
+}
+const crewJSON=()=>JSON.stringify({format:'op-bounty-crew',version:2,mode:S.mode,tune:S.tune,chars:S.chars},null,1);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function importData(text){
+  const io=$('ioMsg');let data;
+  try{data=JSON.parse(text)}catch(e){io.textContent='That is not valid JSON.';return}
+  let list=Array.isArray(data?.chars)?data.chars:data?.char?[data.char]:Array.isArray(data)?data:data&&typeof data==='object'&&'level' in data?[data]:null;
+  if(!list||!list.length){io.textContent='No characters found in that file.';return}
+  const ids=new Set(S.chars.map(c=>c.id));
+  const added=list.map(o=>{const c=normChar(o);if(ids.has(c.id))c.id=uid();ids.add(c.id);return c});
+  S.chars.push(...added);S.cur=added[0].id;
+  if($('importTune').checked&&data.tune&&typeof data.tune==='object'){for(const k in DEF){const v=parseFloat(data.tune[k]);if(isFinite(v))S.tune[k]=v}}
+  if(['clean','clerk','exact'].includes(data?.mode)&&$('importTune').checked)S.mode=data.mode;
+  persist();renderForm();renderOut();io.textContent=`Imported ${added.length} character${added.length>1?'s':''}.`;
+}
+
+/* ---------- Form and output ---------- */
+function opts(el,list){el.innerHTML=list.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}
+opts($('fTier'),TIERS.map((t,i)=>[i,t]));opts($('fType'),FTYPES);
+function renderForm(){
+  const c=cur();
+  $('charSel').innerHTML=S.chars.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('');
+  $('name').value=c.name;$('level').value=c.level;$('levelR').value=c.level;
+  $('stats').innerHTML=STATS.map((s,i)=>`<div><label for="st${i}">${s}</label><input type="number" id="st${i}" data-s="${i}" min="1" max="30" value="${c.stats[i]}"><div class="mod" id="md${i}"></div></div>`).join('');
+  $('fTier').value=c.fruit.tier;$('fType').value=c.fruit.type;$('fAwake').checked=!!c.fruit.awake;
+  $('haki').innerHTML=`<thead><tr><th>Type</th>${TI.map(i=>`<th>${TIERS[i]}</th>`).join('')}<th>Pts</th></tr></thead><tbody>${HK.map(([k,l])=>`<tr><td>${l}</td>${TI.map(i=>`<td><input type="number" min="0" max="30" id="h-${k}-${i}" data-h="${k}" data-i="${i}" value="${c.haki[k][i-1]}" aria-label="${l} ${TIERS[i]} abilities"></td>`).join('')}<td id="hp-${k}"></td></tr>`).join('')}</tbody>`;
+  $('warlord').checked=!!c.warlord;$('suppressed').checked=!!c.suppressed;
+  $('flags').innerHTML=FLAGS.map(([k,l])=>`<label class="chk"><input type="checkbox" id="fl-${k}" data-flag="${k}"${c.flags[k]?' checked':''}> ${l}</label>`).join('');
+  renderDeeds();syncPhoto();
+  $('mode').value=S.mode;
+  renderTune();
+}
+function renderDeeds(){
+  const c=cur();
+  $('deeds').innerHTML=c.deeds.length?c.deeds.map(d=>`<div class="deed${d.wit?'':' off'}" id="dr-${d.id}">
+<input type="text" id="dt-${d.id}" data-d="${d.id}" data-df="text" value="${esc(d.text)}" aria-label="Deed description" placeholder="What happened">
+<select id="ds-${d.id}" data-d="${d.id}" data-df="sev" aria-label="Severity">${SEV.slice(1).map((s,i)=>`<option value="${i+1}"${d.sev===i+1?' selected':''}>${s}</option>`).join('')}</select>
+<input type="number" id="dl-${d.id}" data-d="${d.id}" data-df="lvl" min="1" max="20" value="${d.lvl}" aria-label="Level at the time">
+<label class="chk"><input type="checkbox" id="dw-${d.id}" data-d="${d.id}" data-df="wit"${d.wit?' checked':''}> Reported</label>
+<button class="sec" data-act="delDeed" data-id="${d.id}" aria-label="Remove deed">✕</button></div>`).join(''):'<p class="note">No deeds yet.</p>';
+}
+function renderTune(){
+  const t=T();
+  $('tune').innerHTML=TG.map(([g,ks])=>`<h4>${g}</h4><div class="tg">${ks.map(([k,l])=>`<div><label for="t-${k}">${l}</label><input type="number" step="any" id="t-${k}" data-t="${k}" value="${t[k]}"></div>`).join('')}</div>`).join('');
+}
+let last;
+function renderOut(){
+  const t=T(),c=cur(),r=compute(c,t,S.mode);last={c,r};
+  c.stats.forEach((s,i)=>{const m=mod(s),e=$('md'+i);if(e)e.textContent=(m>=0?'+':'')+m});
+  HK.forEach(([k])=>{const e=$('hp-'+k);if(e)e.textContent=r.hp[k].toFixed(1)});
+  drawPoster();
+  const shown=r.current||r.next;
+  cv.setAttribute('aria-label',`Wanted poster: ${c.name}, ${fmt(shown)} Berries, ${cls(shown)}`);
+  $('nextAmt').textContent=fmt(r.next);
+  $('nextUp').textContent=r.frozen?'(Warlord: frozen)':r.next>r.current&&r.current?'+'+fmt(r.next-r.current):'';
+  $('hist').innerHTML=c.posters.map(p=>`<li>${fmt(p.amt)} at level ${p.lvl}</li>`).join('');
+  const row=(l,v,cl='')=>`<div class="r ${cl}"><span>${esc(l)}</span><b>${v}</b></div>`;
+  const fl=c.fruit.tier?`Fruit (${TIERS[c.fruit.tier]}${c.fruit.type==='myth'?', Mythical':c.fruit.type==='logia'?', Logia':''}${c.fruit.awake?', Awakened':''})`:'Fruit (none)';
+  const pw=r.power/(r.calc||1)*100;
+  $('bd').innerHTML=`<p style="margin:0 0 8px;font-weight:700">${esc(cls(shown))}</p><h4>Power</h4>${row('Base (level '+c.level+')',fmt(r.base))}${row('Stats ('+(r.ms>=0?'+':'')+r.ms+')',x2(r.stat))}${row(fl,x2(r.fm))}${row('Haki ('+r.hn+' abilities)',x2(r.haki))}${r.syn.map(s=>row('Synergy: '+s[0],x2(s[1]))).join('')}${row('Power','+'+fmt(r.power),'t')}
+<h4>Threat</h4>${row('Reported deeds ('+r.deedN+')',fmt(r.deedSum))}${r.unN?row('Unreported deeds ('+r.unN+', not counted)','('+fmt(r.unSum)+')'):''}${r.flagList.map(f=>row(f[0],fmt(f[1]))).join('')}${r.logiaT?row('Logia untouchability',fmt(r.logiaT)):''}${row('Threat','+'+fmt(r.threat),'t')}
+<div class="split" aria-hidden="true"><i style="width:${pw}%"></i><i style="width:${100-pw}%"></i></div><div class="leg"><span>Power ${Math.round(pw)}%</span><span>Threat ${Math.round(100-pw)}%</span></div>
+<h4>Bounty</h4>${row('True figure',fmt(r.calc))}${c.suppressed?row('Published (suppressed to '+Math.round(t.suppress*100)+'%)',fmt(r.published)):''}${row('Poster figure',fmt(r.rounded))}${r.current?row('Current poster',fmt(r.current)):''}${row(r.frozen?'Next poster (frozen)':'Next poster',fmt(r.next),'t')}`;
+  $('fBase').textContent=fmt(t.base)+' × '+t.growth+'^(level − 1)';
+  $('fStat').textContent='1 + '+t.statPer+' × sum of modifiers, min '+t.statFloor;
+  $('fFade').textContent=Math.round((1-t.fade)*100)+'%';
+  $('fDecay').textContent=Math.round(t.decay*100)+'%';
+  $('fHaki').textContent='1 + '+t.wObs+'×Obs + '+t.wArm+'×Arm + '+t.wCon+'×Conq';
+  const b20=t.base*t.growth**19,lmax=Math.log(b20),lmin=Math.log(t.base)-.3;
+  $('curve').innerHTML=Array.from({length:20},(_,i)=>{const b=t.base*t.growth**i;return `<div><span>Lv ${i+1}</span><span class="cb"><i style="width:${Math.max(2,(Math.log(b)-lmin)/(lmax-lmin)*100)}%"></i></span><span>${fmt(sig(b,2))}</span></div>`}).join('');
+  const list=S.chars.map(x=>({x,r:compute(x,t,S.mode)})).sort((a,b)=>(b.r.current||b.r.next)-(a.r.current||a.r.next));
+  $('roster').innerHTML=`<table class="ros"><thead><tr><th></th><th>Name</th><th>Lv</th><th style="text-align:right">Poster</th><th style="text-align:right">Next</th></tr></thead><tbody>${list.map(({x,r})=>`<tr class="${x.id===c.id?'on':''}"><td>${x.photo?`<img src="${esc(x.photo.src)}" alt="">`:'<span class="ph"></span>'}</td><td><button data-act="pick" data-id="${esc(x.id)}">${esc(x.name)}</button></td><td>${x.level}</td><td class="n c">${r.current?fmt(r.current):'none'}</td><td class="n">${fmt(r.next)}</td></tr>`).join('')}</tbody></table>`;
+}
+function onEdit(e){
+  const el=e.target,c=cur(),d=el.dataset;if(el.type==='file')return;
+  const v=el.type==='checkbox'?el.checked:el.value;
+  if(el.id==='charSel'){S.cur=v;renderForm()}
+  else if(el.id==='name'){c.name=v;const o=$('charSel').selectedOptions[0];if(o)o.textContent=v}
+  else if(el.id==='level'||el.id==='levelR'){c.level=Math.min(20,Math.max(1,parseInt(v)||1));(el.id==='level'?$('levelR'):$('level')).value=c.level}
+  else if(el.id==='fTier')c.fruit.tier=+v;
+  else if(el.id==='fType')c.fruit.type=v;
+  else if(el.id==='fAwake')c.fruit.awake=v;
+  else if(el.id==='warlord')c.warlord=v;
+  else if(el.id==='suppressed')c.suppressed=v;
+  else if(el.id==='mode')S.mode=v;
+  else if(el.id==='pZoom'&&c.photo)c.photo.zoom=+v;
+  else if(el.id==='pFilter'&&c.photo)c.photo.filter=v;
+  else if(el.id==='pBright'&&c.photo)c.photo.bright=+v;
+  else if(el.id==='pContrast'&&c.photo)c.photo.contrast=+v;
+  else if(d.s!=null)c.stats[+d.s]=parseInt(v)||10;
+  else if(d.h)c.haki[d.h][+d.i-1]=Math.max(0,parseInt(v)||0);
+  else if(d.flag)c.flags[d.flag]=v;
+  else if(d.d){const x=c.deeds.find(y=>y.id===d.d);if(x){if(d.df==='text')x.text=v;else if(d.df==='sev')x.sev=+v;else if(d.df==='lvl')x.lvl=Math.min(20,Math.max(1,parseInt(v)||1));else{x.wit=v;$('dr-'+x.id).classList.toggle('off',!v)}}}
+  else if(d.t)S.tune[d.t]=v;
+  else return;
+  persist();renderOut();
+}
+document.addEventListener('input',onEdit);
+$('photoIn').addEventListener('change',e=>{readPhoto(e.target.files[0]);e.target.value=''});
+$('importIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(importData).catch(()=>{$('ioMsg').textContent='Could not read that file.'})});
+let delArm=0;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.remove('on')});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,c=cur();
+  if(a!=='del'){delArm=0;$('delBtn').textContent='Delete'}
+  if(a==='new'){const n=newChar();S.chars.push(n);S.cur=n.id;renderForm()}
+  else if(a==='dup'){const n=JSON.parse(JSON.stringify(c));n.id=uid();n.name=c.name+' (copy)';n.posters=[];S.chars.push(n);S.cur=n.id;renderForm()}
+  else if(a==='roger'){const n=roger();S.chars.push(n);S.cur=n.id;renderForm()}
+  else if(a==='del'){if(!delArm){delArm=1;b.textContent='Click again to delete';return}delArm=0;b.textContent='Delete';S.chars=S.chars.filter(x=>x.id!==c.id);if(!S.chars.length)S.chars.push(newChar());S.cur=S.chars[0].id;renderForm()}
+  else if(a==='pick'){S.cur=b.dataset.id;renderForm();scrollTo({top:0,behavior:'smooth'})}
+  else if(a==='addDeed'){c.deeds.push({id:uid(),text:'',sev:1,lvl:c.level,wit:true});renderDeeds();const n=c.deeds[c.deeds.length-1];$('dt-'+n.id)?.focus()}
+  else if(a==='delDeed'){c.deeds=c.deeds.filter(x=>x.id!==b.dataset.id);renderDeeds()}
+  else if(a==='issue'){const r=last.r;if(r.frozen){say('Frozen by Warlord status');return}c.posters.push({amt:r.next,lvl:c.level});say('Poster issued')}
+  else if(a==='withdraw'){if(c.posters.length){c.posters.pop();say('Last poster withdrawn')}}
+  else if(a==='rmPhoto'){c.photo=null;syncPhoto()}
+  else if(a==='reset'){S.tune={...DEF};renderTune()}
+  else if(a==='dlPng'){drawPoster();cv.toBlob(bl=>{if(bl)download(bl,fname(c.name,'-wanted.png'),say)},'image/png');return}
+  else if(a==='openPng'){drawPoster();$('ovImg').src=cv.toDataURL('image/png');$('ov').classList.add('on');b.blur();$('ov').querySelector('button').focus();return}
+  else if(a==='closeOv'){$('ov').classList.remove('on');return}
+  else if(a==='dlCrew'){download(new Blob([crewJSON()],{type:'application/json'}),'crew-'+today()+'.json',t=>$('ioMsg').textContent=t);return}
+  else if(a==='dlChar'){download(new Blob([JSON.stringify({format:'op-bounty-character',version:2,char:c},null,1)],{type:'application/json'}),fname(c.name,'.json'),t=>$('ioMsg').textContent=t);return}
+  else if(a==='copyCrew'){try{await navigator.clipboard.writeText(crewJSON());$('ioMsg').textContent='Crew JSON copied.'}catch(err){$('ioMsg').textContent='Copy blocked here.'}return}
+  else if(a==='pasteImport'){importData($('pasteIn').value);return}
+  else if(a==='copy'){const {r}=last;const txt=`${c.name}: ${fmt(r.current||r.next)} Berries (${cls(r.current||r.next)})\nPower ${fmt(r.power)} = base ${fmt(r.base)} ${x2(r.stat)} stats ${x2(r.fm)} fruit ${x2(r.haki)} haki ${x2(r.synM)} synergy\nThreat ${fmt(r.threat)} = deeds ${fmt(r.deedSum)} + secrets ${fmt(r.flagSum)}${r.logiaT?' + logia '+fmt(r.logiaT):''}\nNext poster ${fmt(r.next)}`;try{await navigator.clipboard.writeText(txt);say('Copied')}catch(err){say('Copy blocked here')}return}
+  else return;
+  persist();renderOut();
+});
+function start(data){
+  S=data&&Array.isArray(data.chars)&&data.chars.length?data:(loadLS()||migrate()||fresh());
+  S.chars=S.chars.map(x=>({...newChar(),...x,photo:x.photo||null}));
+  S.tune={...DEF,...(S.tune||{})};S.mode=S.mode||'clean';
+  renderForm();renderOut();
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
