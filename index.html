@@ -46,7 +46,7 @@ header p{margin:6px 0 14px;opacity:.9;max-width:70ch}
 </style>
 <header><div class="wrap">
 <h1>Bounty calculator</h1>
-<p>Bounty = Power (what they can do) + Threat (what the World Government knows they've done). Posters go out at the end of an arc and never go down.</p>
+<p>Bounty = Power (what they can do) + Threat (what the World Government knows they've done).</p>
 <div class="bar">
 <div><label for="charSel">Character</label><select id="charSel"></select></div>
 <button class="hb" data-act="new">New</button>
@@ -114,7 +114,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
 
 <h3>Political status</h3>
 <div class="checks">
-<label class="chk"><input type="checkbox" id="warlord"> Warlord <small>(bounty frozen)</small></label>
+<label class="chk"><input type="checkbox" id="warlord"> Warlord <small>(stamps FROZEN on the poster)</small></label>
 <label class="chk"><input type="checkbox" id="suppressed"> Suppressed <small>(government hides the true figure)</small></label>
 </div>
 <div class="checks" id="flags"></div>
@@ -133,9 +133,6 @@ input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
 #poster{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));touch-action:none}
 #poster.has{cursor:grab}#poster.drag{cursor:grabbing}
 .pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
-.next{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.next b{font-size:20px}
-.up{color:var(--red);font-weight:700}
 .bd h4{margin:10px 0 4px;font-size:15px;color:var(--soft)}
 .bd h4:first-child{margin-top:0}
 .bd .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:15px;padding:3px 0;border-bottom:1px dashed var(--line)}
@@ -146,7 +143,6 @@ input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
 .split i:first-child{background:var(--sea)}.split i:last-child{background:var(--red)}
 .leg{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.hist{font-size:14px;margin:10px 0 0;padding-left:20px}
 #msg{color:var(--soft);font-size:14px}
 </style>
 <section class="side" aria-label="Wanted poster">
@@ -170,15 +166,11 @@ input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
 </div>
 </div>
 <div class="panel">
-<div class="next"><span>Next poster if issued now</span><span><b id="nextAmt"></b> <span class="up" id="nextUp"></span></span></div>
-<div class="acts">
-<button class="pri" data-act="issue">Issue poster (end of arc)</button>
-<button class="sec" data-act="withdraw">Withdraw last</button>
+<div class="acts" style="margin-top:0">
 <button class="sec" data-act="copy">Copy breakdown</button>
 </div>
 <p id="msg" role="status"></p>
-<ol class="hist" id="hist"></ol>
-<div style="margin-top:12px"><label for="mode">Poster numbers</label><select id="mode"><option value="clean">Clean (14,000,000)</option><option value="clerk">Marine clerk (13,862,500)</option><option value="exact">Exact to the thousand</option></select></div>
+<div style="margin-top:12px"><label for="mode">Poster numbers</label><select id="mode"><option value="clean">Clean (14,000,000)</option><option value="exact">Exact to the thousand</option></select></div>
 </div>
 <div class="panel bd" id="bd" aria-label="Breakdown"></div>
 </section>
@@ -210,7 +202,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
 </style>
 <section class="band"><div class="wrap">
 <h2>How the number is made</h2>
-<p class="formula">Bounty = Power + Threat, then politics, then the poster ratchet</p>
+<p class="formula">Bounty = Power + Threat, then politics</p>
 <div class="grid2">
 <div>
 <p><b>Power</b> = Base(level) × Stats × Fruit × Haki × Synergies. Base is <code id="fBase"></code>. Stats is <code id="fStat"></code>.</p>
@@ -218,7 +210,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--red);background:none}
 <p><b>Haki</b> scores each ability by tier (Common 1 up to Legendary 5). Within a type the best counts in full and each next one is worth <code id="fDecay"></code> of the one before. Conqueror's is weighted heaviest: <code id="fHaki"></code>.</p>
 <p><b>Synergies</b>: Conqueror's coating (Conqueror's and Armament both Very rare or better), Awakened will (Awakened fruit and Rare Conqueror's or better), Future sight (Legendary Observation and Very rare Armament or better).</p>
 <p><b>Threat</b> is added in Berries: each reported deed by severity, scaled by the level it happened at, plus secret knowledge and allegiances. A Logia adds a share of Power to Threat, because the government fears what normal weapons can't stop.</p>
-<p><b>Politics and posters</b>: Suppressed publishes only part of the true figure. Warlord freezes the current poster. Otherwise a new poster is the higher of the old one and today's figure.</p>
+<p><b>Politics</b>: Suppressed publishes only part of the true figure, so the poster shows less than the character is really worth.</p>
 </div>
 <div class="panel" aria-label="Base bounty by level">
 <p style="font-weight:700">Base Power by level (bars on a log scale)</p>
@@ -250,7 +242,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <h2>Crew roster</h2>
 <div class="scroll" id="roster"></div>
 <h3>Share and back up</h3>
-<p class="note" style="margin-top:0">Crew files hold every character, their photos, deeds and posters. Send one to a player or load it on another device.</p>
+<p class="note" style="margin-top:0">Crew files hold every character, their photos and deeds. Send one to a player or load it on another device.</p>
 <div class="acts">
 <button class="pri" data-act="dlCrew">Download crew file</button>
 <button class="sec" data-act="dlChar">Download this character</button>
@@ -268,7 +260,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </div>
 <div class="panel tune">
 <h2>Tuning</h2>
-<p style="margin-top:0;color:var(--soft)">Every bounty updates live. Issued posters keep their amounts.</p>
+<p style="margin-top:0;color:var(--soft)">Every bounty updates live.</p>
 <div id="tune"></div>
 <div class="acts"><button class="sec" data-act="reset">Reset tuning</button></div>
 </div>
@@ -285,7 +277,7 @@ const FLAGS=[['pone','Reads Poneglyphs'],['hist','Knows forbidden history'],['re
 const STATS=['STR','DEX','CON','INT','WIS','CHA'];
 const HK=[['obs','Observation'],['arm','Armament'],['con',"Conqueror's"]];
 const TI=[1,2,3,4,5];
-const DEF={base:1500000,growth:1.32,statPer:.03,statFloor:.85,f1:1.15,f2:1.3,f3:1.6,f4:2,f5:3,fade:.6,awake:1.15,tmyth:1.15,tlogia:1.1,logiaThreat:.1,wObs:.05,wArm:.07,wCon:.15,decay:.75,synCoat:1.15,synAwk:1.1,synSight:1.08,d1:500000,d2:2000000,d3:6000000,d4:15000000,d5:40000000,deedGrow:1.15,pone:60000000,hist:80000000,rev:40000000,dee:20000000,suppress:.5,spread:.05};
+const DEF={base:1500000,growth:1.32,statPer:.03,statFloor:.85,f1:1.15,f2:1.3,f3:1.6,f4:2,f5:3,fade:.6,awake:1.15,tmyth:1.15,tlogia:1.1,logiaThreat:.1,wObs:.05,wArm:.07,wCon:.15,decay:.75,synCoat:1.15,synAwk:1.1,synSight:1.08,d1:500000,d2:2000000,d3:6000000,d4:15000000,d5:40000000,deedGrow:1.15,pone:60000000,hist:80000000,rev:40000000,dee:20000000,suppress:.5};
 const TG=[
 ['Power',[['base','Base at level 1'],['growth','Growth per level'],['statPer','Stats: per modifier'],['statFloor','Stats: floor']]],
 ['Devil fruit',[['f1','Common'],['f2','Uncommon'],['f3','Rare'],['f4','Very rare'],['f5','Legendary'],['fade','Bonus faded by level 20'],['awake','Awakened'],['tmyth','Mythical Zoan'],['tlogia','Logia (Power)'],['logiaThreat','Logia: share of Power to Threat']]],
@@ -293,14 +285,13 @@ const TG=[
 ['Synergies',[['synCoat',"Conqueror's coating"],['synAwk','Awakened will'],['synSight','Future sight']]],
 ['Deeds (Berries at level 1)',[['d1','Minor'],['d2','Notable'],['d3','Major'],['d4','Severe'],['d5','Catastrophic'],['deedGrow','Growth per level']]],
 ['Secrets and ties (Berries)',[['pone','Reads Poneglyphs'],['hist','Forbidden history'],['rev','Revolutionary ties'],['dee','Will of D.']]],
-['Politics and posters',[['suppress','Suppressed: share published'],['spread','Clerk spread (±)']]]
+['Politics',[['suppress','Suppressed: share published']]]
 ];
 const mod=s=>Math.floor((s-10)/2);
 const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h/4294967296};
 const sig=(x,n)=>{if(x<=0)return 0;const p=10**(Math.floor(Math.log10(x))-(n-1));return Math.round(x/p)*p};
 function roundIt(x,c,t,mode){
   if(mode==='exact')return Math.round(x/1000)*1000;
-  if(mode==='clerk'){const r=hash(c.id+':'+c.posters.length);return x<100000?Math.round(x/100)*100:sig(x*(1+t.spread*(2*r-1)),5)}
   return x<100000?Math.round(x/1000)*1000:sig(x,2);
 }
 function compute(c,t,mode){
@@ -327,10 +318,7 @@ function compute(c,t,mode){
   const calc=power+threat;
   const published=c.suppressed?calc*t.suppress:calc;
   const rounded=roundIt(published,c,t,mode);
-  const current=c.posters.length?c.posters[c.posters.length-1].amt:0;
-  const frozen=c.warlord&&current>0;
-  const next=frozen?current:Math.max(current,rounded);
-  return {base,ms,stat,fRaw,fm,typeM,awk,hp,hn,haki,syn,synM,power,deedSum,deedN,unN,unSum,flagList,flagSum,logiaT,threat,calc,published,rounded,current,frozen,next};
+  return {base,ms,stat,fRaw,fm,typeM,awk,hp,hn,haki,syn,synM,power,deedSum,deedN,unN,unSum,flagList,flagSum,logiaT,threat,calc,published,bounty:rounded};
 }
 /*ENDPURE*/
 const $=id=>document.getElementById(id);
@@ -341,7 +329,7 @@ const cls=b=>b<=0?'No bounty yet':b<10e6?'Small fry':b<100e6?'Rookie':b<300e6?'S
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const KEY='op-bounty-v2',OLD='op-bounty-roster-v1';
 const blank=()=>({obs:[0,0,0,0,0],arm:[0,0,0,0,0],con:[0,0,0,0,0]});
-function newChar(name){return {id:uid(),name:name||'New pirate',level:1,stats:[10,10,10,10,10,10],fruit:{tier:0,type:'par',awake:false},haki:blank(),flags:{},warlord:false,suppressed:false,deeds:[],posters:[],photo:null}}
+function newChar(name){return {id:uid(),name:name||'New pirate',level:1,stats:[10,10,10,10,10,10],fruit:{tier:0,type:'par',awake:false},haki:blank(),flags:{},warlord:false,suppressed:false,deeds:[],photo:null}}
 function rookie(){const c=newChar('Rookie Captain');Object.assign(c,{level:5,stats:[14,12,13,10,10,15],fruit:{tier:3,type:'par',awake:false}});c.haki.obs=[0,1,0,0,0];c.deeds=[{id:uid(),text:'Sank a Marine patrol ship',sev:2,lvl:3,wit:true},{id:uid(),text:'Freed a town from a pirate warlord',sev:2,lvl:5,wit:true},{id:uid(),text:'Robbed a government payroll ship',sev:3,lvl:5,wit:false}];return c}
 function roger(){const c=newChar('Gol D. Roger');Object.assign(c,{level:20,stats:[24,18,22,14,20,24]});c.haki={obs:[0,0,0,2,2],arm:[0,0,0,2,2],con:[0,0,0,1,2]};c.flags={hist:true,dee:true};c.deeds=[
 {id:uid(),text:'Survived God Valley against the Rocks Pirates',sev:5,lvl:12,wit:true},
@@ -368,7 +356,6 @@ function normChar(o){
   c.warlord=!!o?.warlord;c.suppressed=!!o?.suppressed;
   if(Array.isArray(o?.deeds))c.deeds=o.deeds.slice(0,200).map(d=>({id:uid(),text:typeof d?.text==='string'?d.text.slice(0,200):'',sev:Math.round(num(d?.sev,1,1,5)),lvl:Math.round(num(d?.lvl,1,1,20)),wit:d?.wit!==false}));
   if(o?.infamy>0)c.deeds.push({id:uid(),text:'Earlier infamy (from old calculator)',sev:Math.round(num(o.infamy,1,1,5)),lvl:c.level,wit:true});
-  if(Array.isArray(o?.posters))c.posters=o.posters.slice(0,200).map(p=>({amt:Math.round(num(p?.amt,0,0,1e13)),lvl:Math.round(num(p?.lvl,1,1,20))})).filter(p=>p.amt>0);
   const p=o?.photo;
   if(p&&typeof p.src==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(p.src))c.photo={src:p.src,x:num(p.x,0,-2000,2000),y:num(p.y,0,-2000,2000),zoom:num(p.zoom,1,1,4),filter:['sepia','none','gray','faded'].includes(p.filter)?p.filter:'sepia',bright:num(p.bright,1,.6,1.4),contrast:num(p.contrast,1,.6,1.6)};
   return c;
@@ -426,7 +413,7 @@ function filterRegion(p){
   ctx.putImageData(id,FR.x,FR.y);
 }
 function drawPoster(){
-  if(!S)return;const c=cur(),r=compute(c,T(),S.mode),amt=r.current||r.next;
+  if(!S)return;const c=cur(),r=compute(c,T(),S.mode),amt=r.bounty;
   ctx.clearRect(0,0,W,H);ctx.drawImage(paper,0,0);
   ctx.save();ctx.clip(PATH);
   const sr=rng(Math.floor(hash(c.id)*1e9));
@@ -442,8 +429,8 @@ function drawPoster(){
     ctx.drawImage(img,FR.x+FR.w/2+p.x-dw/2,FR.y+FR.h/2+p.y-dh/2,dw,dh);ctx.restore();
     filterRegion(p);
   }else{
-    ctx.fillStyle='rgba(70,45,20,.28)';ctx.beginPath();ctx.arc(W/2,FR.y+125,58,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.ellipse(W/2,FR.y+FR.h+30,150,140,0,Math.PI,0);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.rect(FR.x,FR.y,FR.w,FR.h);ctx.clip();ctx.fillStyle='rgba(70,45,20,.28)';ctx.beginPath();ctx.arc(W/2,FR.y+125,58,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(W/2,FR.y+FR.h+30,150,140,0,Math.PI,0);ctx.fill();ctx.restore();
   }
   ctx.strokeStyle=INK;ctx.lineWidth=6;ctx.strokeRect(FR.x,FR.y,FR.w,FR.h);
   ctx.lineWidth=1.5;ctx.strokeRect(FR.x-8,FR.y-8,FR.w+16,FR.h+16);
@@ -454,8 +441,7 @@ function drawPoster(){
   const at=fmt(amt);const bs=fit(at,'Vertiky, Rye, serif',96,FR.w-10,'bold');ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,bs/40);ctx.strokeText(at,W/2,FR.y+FR.h+248);ctx.fillText(at,W/2,FR.y+FR.h+248);
   spaced('BERRIES',W/2,FR.y+FR.h+286,22,'Rye, Georgia, serif',6);
   ctx.globalAlpha=.75;spaced('REWARD PAID ON DELIVERY TO ANY GOVERNMENT OUTPOST',W/2,H-30,12,'"Source Sans 3", sans-serif',1.5);ctx.globalAlpha=1;
-  const st=r.frozen?'FROZEN':!r.current?'DRAFT':'';
-  if(st){ctx.save();ctx.translate(W-130,FR.y+46);ctx.rotate(.2);ctx.globalAlpha=.85;ctx.strokeStyle='#b81d24';ctx.fillStyle='#b81d24';ctx.lineWidth=4;ctx.font='34px Rye, serif';const w=ctx.measureText(st).width+28;ctx.strokeRect(-w/2,-30,w,46);ctx.fillText(st,0,4);ctx.restore()}
+  if(c.warlord){ctx.save();ctx.translate(W-150,FR.y+52);ctx.rotate(.2);ctx.globalAlpha=.88;ctx.strokeStyle='#b81d24';ctx.fillStyle='#b81d24';ctx.lineWidth=5;ctx.font='40px Rye, serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';const w=ctx.measureText('FROZEN').width+52;ctx.strokeRect(-w/2,-34,w,52);ctx.lineWidth=1.5;ctx.strokeRect(-w/2+7,-27,w-14,38);ctx.fillText('FROZEN',0,5);ctx.restore()}
   ctx.restore();
   cv.classList.toggle('has',!!img);
 }
@@ -503,7 +489,7 @@ function importData(text){
   const added=list.map(o=>{const c=normChar(o);if(ids.has(c.id))c.id=uid();ids.add(c.id);return c});
   S.chars.push(...added);S.cur=added[0].id;
   if($('importTune').checked&&data.tune&&typeof data.tune==='object'){for(const k in DEF){const v=parseFloat(data.tune[k]);if(isFinite(v))S.tune[k]=v}}
-  if(['clean','clerk','exact'].includes(data?.mode)&&$('importTune').checked)S.mode=data.mode;
+  if(['clean','exact'].includes(data?.mode)&&$('importTune').checked)S.mode=data.mode;
   persist();renderForm();renderOut();io.textContent=`Imported ${added.length} character${added.length>1?'s':''}.`;
 }
 
@@ -542,18 +528,15 @@ function renderOut(){
   c.stats.forEach((s,i)=>{const m=mod(s),e=$('md'+i);if(e)e.textContent=(m>=0?'+':'')+m});
   HK.forEach(([k])=>{const e=$('hp-'+k);if(e)e.textContent=r.hp[k].toFixed(1)});
   drawPoster();
-  const shown=r.current||r.next;
+  const shown=r.bounty;
   cv.setAttribute('aria-label',`Wanted poster: ${c.name}, ${fmt(shown)} Berries, ${cls(shown)}`);
-  $('nextAmt').textContent=fmt(r.next);
-  $('nextUp').textContent=r.frozen?'(Warlord: frozen)':r.next>r.current&&r.current?'+'+fmt(r.next-r.current):'';
-  $('hist').innerHTML=c.posters.map(p=>`<li>${fmt(p.amt)} at level ${p.lvl}</li>`).join('');
   const row=(l,v,cl='')=>`<div class="r ${cl}"><span>${esc(l)}</span><b>${v}</b></div>`;
   const fl=c.fruit.tier?`Fruit (${TIERS[c.fruit.tier]}${c.fruit.type==='myth'?', Mythical':c.fruit.type==='logia'?', Logia':''}${c.fruit.awake?', Awakened':''})`:'Fruit (none)';
   const pw=r.power/(r.calc||1)*100;
-  $('bd').innerHTML=`<p style="margin:0 0 8px;font-weight:700">${esc(cls(shown))}</p><h4>Power</h4>${row('Base (level '+c.level+')',fmt(r.base))}${row('Stats ('+(r.ms>=0?'+':'')+r.ms+')',x2(r.stat))}${row(fl,x2(r.fm))}${row('Haki ('+r.hn+' abilities)',x2(r.haki))}${r.syn.map(s=>row('Synergy: '+s[0],x2(s[1]))).join('')}${row('Power','+'+fmt(r.power),'t')}
+  $('bd').innerHTML=`<p style="margin:0 0 8px;font-weight:700">${esc(cls(shown))}${c.warlord?' · Warlord (bounty frozen)':''}</p><h4>Power</h4>${row('Base (level '+c.level+')',fmt(r.base))}${row('Stats ('+(r.ms>=0?'+':'')+r.ms+')',x2(r.stat))}${row(fl,x2(r.fm))}${row('Haki ('+r.hn+' abilities)',x2(r.haki))}${r.syn.map(s=>row('Synergy: '+s[0],x2(s[1]))).join('')}${row('Power','+'+fmt(r.power),'t')}
 <h4>Threat</h4>${row('Reported deeds ('+r.deedN+')',fmt(r.deedSum))}${r.unN?row('Unreported deeds ('+r.unN+', not counted)','('+fmt(r.unSum)+')'):''}${r.flagList.map(f=>row(f[0],fmt(f[1]))).join('')}${r.logiaT?row('Logia untouchability',fmt(r.logiaT)):''}${row('Threat','+'+fmt(r.threat),'t')}
 <div class="split" aria-hidden="true"><i style="width:${pw}%"></i><i style="width:${100-pw}%"></i></div><div class="leg"><span>Power ${Math.round(pw)}%</span><span>Threat ${Math.round(100-pw)}%</span></div>
-<h4>Bounty</h4>${row('True figure',fmt(r.calc))}${c.suppressed?row('Published (suppressed to '+Math.round(t.suppress*100)+'%)',fmt(r.published)):''}${row('Poster figure',fmt(r.rounded))}${r.current?row('Current poster',fmt(r.current)):''}${row(r.frozen?'Next poster (frozen)':'Next poster',fmt(r.next),'t')}`;
+<h4>Bounty</h4>${row('True figure',fmt(r.calc))}${c.suppressed?row('Published (suppressed to '+Math.round(t.suppress*100)+'%)',fmt(r.published)):''}${row('Poster figure',fmt(r.bounty),'t')}`;
   $('fBase').textContent=fmt(t.base)+' × '+t.growth+'^(level − 1)';
   $('fStat').textContent='1 + '+t.statPer+' × sum of modifiers, min '+t.statFloor;
   $('fFade').textContent=Math.round((1-t.fade)*100)+'%';
@@ -561,8 +544,8 @@ function renderOut(){
   $('fHaki').textContent='1 + '+t.wObs+'×Obs + '+t.wArm+'×Arm + '+t.wCon+'×Conq';
   const b20=t.base*t.growth**19,lmax=Math.log(b20),lmin=Math.log(t.base)-.3;
   $('curve').innerHTML=Array.from({length:20},(_,i)=>{const b=t.base*t.growth**i;return `<div><span>Lv ${i+1}</span><span class="cb"><i style="width:${Math.max(2,(Math.log(b)-lmin)/(lmax-lmin)*100)}%"></i></span><span>${fmt(sig(b,2))}</span></div>`}).join('');
-  const list=S.chars.map(x=>({x,r:compute(x,t,S.mode)})).sort((a,b)=>(b.r.current||b.r.next)-(a.r.current||a.r.next));
-  $('roster').innerHTML=`<table class="ros"><thead><tr><th></th><th>Name</th><th>Lv</th><th style="text-align:right">Poster</th><th style="text-align:right">Next</th></tr></thead><tbody>${list.map(({x,r})=>`<tr class="${x.id===c.id?'on':''}"><td>${x.photo?`<img src="${esc(x.photo.src)}" alt="">`:'<span class="ph"></span>'}</td><td><button data-act="pick" data-id="${esc(x.id)}">${esc(x.name)}</button></td><td>${x.level}</td><td class="n c">${r.current?fmt(r.current):'none'}</td><td class="n">${fmt(r.next)}</td></tr>`).join('')}</tbody></table>`;
+  const list=S.chars.map(x=>({x,r:compute(x,t,S.mode)})).sort((a,b)=>b.r.bounty-a.r.bounty);
+  $('roster').innerHTML=`<table class="ros"><thead><tr><th></th><th>Name</th><th>Lv</th><th style="text-align:right">Bounty</th></tr></thead><tbody>${list.map(({x,r})=>`<tr class="${x.id===c.id?'on':''}"><td>${x.photo?`<img src="${esc(x.photo.src)}" alt="">`:'<span class="ph"></span>'}</td><td><button data-act="pick" data-id="${esc(x.id)}">${esc(x.name)}</button></td><td>${x.level}</td><td class="n c">${fmt(r.bounty)}</td></tr>`).join('')}</tbody></table>`;
 }
 function onEdit(e){
   const el=e.target,c=cur(),d=el.dataset;if(el.type==='file')return;
@@ -597,14 +580,12 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,c=cur();
   if(a!=='del'){delArm=0;$('delBtn').textContent='Delete'}
   if(a==='new'){const n=newChar();S.chars.push(n);S.cur=n.id;renderForm()}
-  else if(a==='dup'){const n=JSON.parse(JSON.stringify(c));n.id=uid();n.name=c.name+' (copy)';n.posters=[];S.chars.push(n);S.cur=n.id;renderForm()}
+  else if(a==='dup'){const n=JSON.parse(JSON.stringify(c));n.id=uid();n.name=c.name+' (copy)';S.chars.push(n);S.cur=n.id;renderForm()}
   else if(a==='roger'){const n=roger();S.chars.push(n);S.cur=n.id;renderForm()}
   else if(a==='del'){if(!delArm){delArm=1;b.textContent='Click again to delete';return}delArm=0;b.textContent='Delete';S.chars=S.chars.filter(x=>x.id!==c.id);if(!S.chars.length)S.chars.push(newChar());S.cur=S.chars[0].id;renderForm()}
   else if(a==='pick'){S.cur=b.dataset.id;renderForm();scrollTo({top:0,behavior:'smooth'})}
   else if(a==='addDeed'){c.deeds.push({id:uid(),text:'',sev:1,lvl:c.level,wit:true});renderDeeds();const n=c.deeds[c.deeds.length-1];$('dt-'+n.id)?.focus()}
   else if(a==='delDeed'){c.deeds=c.deeds.filter(x=>x.id!==b.dataset.id);renderDeeds()}
-  else if(a==='issue'){const r=last.r;if(r.frozen){say('Frozen by Warlord status');return}c.posters.push({amt:r.next,lvl:c.level});say('Poster issued')}
-  else if(a==='withdraw'){if(c.posters.length){c.posters.pop();say('Last poster withdrawn')}}
   else if(a==='rmPhoto'){c.photo=null;syncPhoto()}
   else if(a==='reset'){S.tune={...DEF};renderTune()}
   else if(a==='dlPng'){drawPoster();cv.toBlob(bl=>{if(bl)download(bl,fname(c.name,'-wanted.png'),say)},'image/png');return}
@@ -614,14 +595,14 @@ document.addEventListener('click',async e=>{
   else if(a==='dlChar'){download(new Blob([JSON.stringify({format:'op-bounty-character',version:2,char:c},null,1)],{type:'application/json'}),fname(c.name,'.json'),t=>$('ioMsg').textContent=t);return}
   else if(a==='copyCrew'){try{await navigator.clipboard.writeText(crewJSON());$('ioMsg').textContent='Crew JSON copied.'}catch(err){$('ioMsg').textContent='Copy blocked here.'}return}
   else if(a==='pasteImport'){importData($('pasteIn').value);return}
-  else if(a==='copy'){const {r}=last;const txt=`${c.name}: ${fmt(r.current||r.next)} Berries (${cls(r.current||r.next)})\nPower ${fmt(r.power)} = base ${fmt(r.base)} ${x2(r.stat)} stats ${x2(r.fm)} fruit ${x2(r.haki)} haki ${x2(r.synM)} synergy\nThreat ${fmt(r.threat)} = deeds ${fmt(r.deedSum)} + secrets ${fmt(r.flagSum)}${r.logiaT?' + logia '+fmt(r.logiaT):''}\nNext poster ${fmt(r.next)}`;try{await navigator.clipboard.writeText(txt);say('Copied')}catch(err){say('Copy blocked here')}return}
+  else if(a==='copy'){const {r}=last;const txt=`${c.name}: ${fmt(r.bounty)} Berries (${cls(r.bounty)})\nPower ${fmt(r.power)} = base ${fmt(r.base)} ${x2(r.stat)} stats ${x2(r.fm)} fruit ${x2(r.haki)} haki ${x2(r.synM)} synergy\nThreat ${fmt(r.threat)} = deeds ${fmt(r.deedSum)} + secrets ${fmt(r.flagSum)}${r.logiaT?' + logia '+fmt(r.logiaT):''}`;try{await navigator.clipboard.writeText(txt);say('Copied')}catch(err){say('Copy blocked here')}return}
   else return;
   persist();renderOut();
 });
 function start(data){
   S=data&&Array.isArray(data.chars)&&data.chars.length?data:(loadLS()||migrate()||fresh());
-  S.chars=S.chars.map(x=>({...newChar(),...x,photo:x.photo||null}));
-  S.tune={...DEF,...(S.tune||{})};S.mode=S.mode||'clean';
+  S.chars=S.chars.map(x=>{const c={...newChar(),...x,photo:x.photo||null};delete c.posters;return c});
+  S.tune={...DEF,...(S.tune||{})};if(!['clean','exact'].includes(S.mode))S.mode='clean';
   renderForm();renderOut();
   window.claude?.hot?.snapshot?.(()=>S);
 }

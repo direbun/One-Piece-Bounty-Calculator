@@ -7,7 +7,7 @@ Each character's bounty is **Power** plus **Threat**:
 - **Power** comes from level, ability scores, devil fruit tier and type (with awakening), and haki abilities by tier. Stacking more abilities gives less each time, and some combinations unlock synergies.
 - **Threat** comes from a ledger of reported deeds, secret knowledge and allegiances.
 
-Political status (Warlord, Suppressed) then adjusts the figure. Posters are issued at the end of an arc, and a bounty never goes down.
+Political status then applies: Suppressed (the government hides the true figure) reduces the published bounty, and Warlord stamps FROZEN on the poster. The poster always shows the live figure.
 
 ## Features
 
